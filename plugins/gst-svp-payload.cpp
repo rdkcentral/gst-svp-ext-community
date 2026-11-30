@@ -18,12 +18,13 @@
 #include "gst-svp-payload.h"
 
 #include <gst_svp_meta.h>
+
 #include <dlfcn.h>
 
 struct _SvpPayloadPrivate {
   void* svpCtx;
-    gboolean decryptToHostSet;
-    gboolean decryptToHost;
+  gboolean decryptToHostSet;
+  gboolean decryptToHost;
 };
 
 GST_DEBUG_CATEGORY_STATIC(svp_payload_debug_category);
@@ -68,11 +69,10 @@ static void svp_payload_class_init(SvpPayloadClass* klass)
     g_object_class_install_property(gobject_class, PROP_BUFFERS_AVAILABLE,
         g_param_spec_boolean("buffers-available", "Buffers Available",
             "Whether SVP video buffers are available for use",
-            FALSE, G_PARAM_READABLE | G_PARAM_STATIC_STRINGS));
+            FALSE, (GParamFlags) (G_PARAM_READABLE | G_PARAM_STATIC_STRINGS)));
 
     GstElementClass* elementClass = GST_ELEMENT_CLASS(klass);
     elementClass->change_state = GST_DEBUG_FUNCPTR(svpPayloadChangeState);
-
     gst_element_class_add_pad_template(elementClass, gst_static_pad_template_get(&sinkTemplate));
     gst_element_class_add_pad_template(elementClass, gst_static_pad_template_get(&srcTemplate));
 
@@ -210,8 +210,7 @@ static GstFlowReturn svpPayloadPrepareOutputBuffer (GstBaseTransform * base, Gst
        return GST_FLOW_OK;
     }
 
-
-    if (gst_base_transform_is_in_place(base) == TRUE) {
+    if ( gst_base_transform_is_in_place(base) == TRUE ) {
        GST_DEBUG_OBJECT(base, "Prepare buffer, call parent func");
        return GST_BASE_TRANSFORM_CLASS(parent_class)->prepare_output_buffer(base, inbuf, outbuf);
     } else {
@@ -223,7 +222,6 @@ static GstFlowReturn svpPayloadPrepareOutputBuffer (GstBaseTransform * base, Gst
 
 static GstCaps* svpPayloadTransformCaps(GstBaseTransform* base, GstPadDirection direction, GstCaps* caps, GstCaps* filter)
 {
-
     if (direction == GST_PAD_UNKNOWN)
         return NULL;
 
@@ -285,7 +283,8 @@ static GstStateChangeReturn svpPayloadChangeState(GstElement* element, GstStateC
     switch (transition) {
     case GST_STATE_CHANGE_NULL_TO_READY:
         GST_DEBUG_OBJECT(self, "NULL->READY");
-
+        if (priv->svpCtx == NULL)
+          gst_svp_ext_get_context(&priv->svpCtx, Server, 0);
         break;
     default:
         break;
@@ -314,7 +313,7 @@ static gboolean svp_payload_plugin_init (GstPlugin * plugin)
                                 svp_payload_get_type());
 }
 
-#define PACKAGE_ORIGIN "https://gerrit.teamccp.com/plugins/gitiles/rdk/components/generic/gst_svp_ext/generic"
+#define PACKAGE_ORIGIN "https://github.com/rdkcentral/gst-svp-ext-community"
 #define PACKAGE "gst_svp_ext"
 
 GST_PLUGIN_DEFINE (
