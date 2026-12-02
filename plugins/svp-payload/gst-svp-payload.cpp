@@ -283,8 +283,6 @@ static GstStateChangeReturn svpPayloadChangeState(GstElement* element, GstStateC
     switch (transition) {
     case GST_STATE_CHANGE_NULL_TO_READY:
         GST_DEBUG_OBJECT(self, "NULL->READY");
-        if (priv->svpCtx == NULL)
-          gst_svp_ext_get_context(&priv->svpCtx, Server, 0);
         break;
     default:
         break;
