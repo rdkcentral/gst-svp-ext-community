@@ -38,43 +38,49 @@ SOURCES = \
 LIBCOMSVPMETA_LIB=libgstsvpext.so
 
 include device/platform.inc
+# Include the plugin inc files
+PLUGIN_INC_FILES := $(shell find ./plugins/ -name '*.inc' -print)
+include $(PLUGIN_INC_FILES)
 
+#OBJS=$(addsuffix .o, $(basename $(SOURCES)))
 OBJS=$(addprefix build/, $(addsuffix .o, $(basename $(SOURCES))))
 DEPS=$(addprefix build/, $(addsuffix .d, $(basename $(SOURCES))))
 
-.phony: lib clean
-
-ifeq ($(PLATFORM_SVP),AMLOGIC)
-lib: $(LIBCOMSVPMETA_LIB) libgstsvppay.so
-else
-lib: $(LIBCOMSVPMETA_LIB)
+ifeq ($(PLATFORM_SVP_PAYLOAD), TRUE)
+OPTIONAL_SVP_LIBRARIES += $(SVP_PAYLOAD_LIB)
 endif
 
 
+.phony: lib clean
+
+lib: $(LIBCOMSVPMETA_LIB) $(OPTIONAL_SVP_LIBRARIES)
+
+#%.o: %.cpp
 $(BUILD_DIR)/%.o: %.cpp
 	@mkdir -p $(BUILD_DIR)
 	@mkdir -p $(BUILD_DIR)/device
 	@echo Compiling $<...
 	$(CXX) -c $< $(CXXFLAGS) -o $@
 
-$(LIBCOMSVPMETA_LIB):  $(OBJS)
+$(LIBCOMSVPMETA_LIB): $(OBJS)
 	@echo Dynamic library creating $(OBJS) ...
 	$(CXX) $(OBJS) $(EXTRA_LDFLAGS) -shared -fPIC -o $@
 
-ifeq ($(PLATFORM_SVP),AMLOGIC)
-libgstsvppay.so: Makefile plugins/gst-svp-payload.cpp $(LIBCOMSVPMETA_LIB)
-	$(CXX) $(CXXFLAGS) -DPLATFORM_SVP_$(PLATFORM_SVP)=1 plugins/gst-svp-payload.cpp  $(EXTRA_LDFLAGS) -lgstsvpext -shared -Wl,-soname,libgstsvppay.so -o libgstsvppay.so  
+ifeq ($(PLATFORM_SVP_PAYLOAD), TRUE)
+$(SVP_PAYLOAD_LIB): Makefile $(SVP_PAYLOAD_SOURCES) $(LIBCOMSVPMETA_LIB)
+	@echo Compiling SVP payload plugin...
+	@echo "SOURCES = $(SVP_PAYLOAD_SOURCES)"
+	$(CXX) $(CXXFLAGS) -DPLATFORM_SVP_$(PLATFORM_SVP)=1 $(SVP_PAYLOAD_SOURCES)  $(EXTRA_LDFLAGS) -lgstbase-1.0 -lgstsvpext -shared -Wl,-soname,$(SVP_PAYLOAD_LIB) -o $(SVP_PAYLOAD_LIB)
 endif
 
 clean:
 	@rm -rf $(LIBCOMSVPMETA_LIB)
-ifeq ($(PLATFORM_SVP),AMLOGIC)
-	@rm -rf libgstsvppay.so
+ifeq ($(PLATFORM_SVP_PAYLOAD), TRUE)
+	@rm -rf $(SVP_PAYLOAD_LIB)
 endif
 
 cleanall:
 	@rm -rf $(LIBCOMSVPMETA_LIB) $(BUILD_DIR)
-ifeq ($(PLATFORM_SVP),AMLOGIC2)
-	@rm -rf libgstsvppay.so
+ifeq ($(PLATFORM_SVP_PAYLOAD), TRUE)
+	@rm -rf $(SVP_PAYLOAD_LIB)
 endif
-

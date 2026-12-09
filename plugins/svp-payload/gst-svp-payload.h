@@ -23,6 +23,10 @@
 
 G_BEGIN_DECLS
 
+/*
+    Provide Template src/sink caps for SVP Payloader. (see plugins/gst-svp-payload.cpp)
+    Platforms which do not use the SVP Payloader can set these to an empty string.
+*/
 extern const char * payloadCapsSink;
 extern const char * payloadCapsSrc;
 
