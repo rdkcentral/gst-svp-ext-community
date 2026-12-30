@@ -93,7 +93,7 @@ gboolean gst_svp_header_get_field_v2(void * pContext, const void * const buffer,
             *((uint32_t*)value) = header->dataSize;
             return true;
         case SvpHeaderFieldName::OutputBuffer:
-            *((void**)value) = svp_header_extract_output_buffer(header->handle);
+            *((void**)value) = svp_header_extract_output_buffer((void*)(header->handle));
             return true;
         default:
             LOG(eError, "Unknown SVP Header flag: %d\n", fieldName);
@@ -261,6 +261,7 @@ void gst_svp_free_data_block(void * pContext, void * pData)
             void * handle = nullptr;
             if (gst_svp_header_get_field_v2(pContext, pData, SvpHeaderFieldName::OutputBuffer, (void*)&handle))
             {
+                // The transform step zeroes the header handle once it takes ownership of the secmem.
                 if (handle)
                 {
                     gst_svp_release_sec_mem(pContext, handle);
